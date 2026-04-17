@@ -1,160 +1,152 @@
 #include <iostream>
+#include <memory>
+#include <stdexcept>
+
 using namespace std;
 
 // Base Class
 class Employee {
 protected:
-    int empID;
-    string name;
+  int empID;
+  string name;
 
 public:
-    // Constructor
-    Employee(int id, string n) {
-        empID = id;
-        name = n;
-    }
+  // Constructor
+  Employee(int id, string n) : empID(id), name(n) {}
 
-    // Virtual Function
-    virtual float calculateSalary() = 0;
+  // Pure Virtual Function
+  virtual float calculateSalary() = 0;
 
-    // Display Function
-    virtual void display() {
-        cout << "Employee ID: " << empID << endl;
-        cout << "Name: " << name << endl;
-    }
+  // Display Function
+  virtual void display() {
+    cout << "Employee ID: " << empID << endl;
+    cout << "Name: " << name << endl;
+  }
 
-    // Virtual Destructor
-    virtual ~Employee() {}
+  // Virtual Destructor
+  virtual ~Employee() {}
 };
 
 // Derived Class - Full Time Employee
 class FullTimeEmployee : public Employee {
 private:
-    float basicPay, allowances, deductions;
+  float basicPay, allowances, deductions;
 
 public:
-    FullTimeEmployee(int id, string n, float bp, float a, float d)
-        : Employee(id, n) {
+  FullTimeEmployee(int id, string n, float bp, float a, float d)
+      : Employee(id, n) {
+    if (bp < 0 || a < 0 || d < 0)
+      throw runtime_error(
+          "Invalid salary values: all fields must be non-negative.");
+    basicPay = bp;
+    allowances = a;
+    deductions = d;
+  }
 
-        // Constructor validation (kept as safety)
-        if (bp < 0 || a < 0 || d < 0)
-            throw "Invalid salary values entered!";
+  float calculateSalary() override {
+    return basicPay + allowances - deductions;
+  }
 
-        basicPay = bp;
-        allowances = a;
-        deductions = d;
-    }
-
-    float calculateSalary() override {
-        return basicPay + allowances - deductions;
-    }
+  void display() override {
+    Employee::display();
+    cout << "Type: Full Time Employee" << endl;
+    cout << "Basic Pay: " << basicPay << endl;
+    cout << "Allowances: " << allowances << endl;
+    cout << "Deductions: " << deductions << endl;
+  }
 };
 
 // Derived Class - Part Time Employee
 class PartTimeEmployee : public Employee {
 private:
-    float hourlyRate, hoursWorked;
+  float hourlyRate, hoursWorked;
 
 public:
-    PartTimeEmployee(int id, string n, float hr, float hw)
-        : Employee(id, n) {
+  PartTimeEmployee(int id, string n, float hr, float hw) : Employee(id, n) {
+    if (hr < 0 || hw < 0)
+      throw runtime_error(
+          "Invalid values: hourly rate and hours worked must be non-negative.");
+    hourlyRate = hr;
+    hoursWorked = hw;
+  }
 
-        // Constructor validation (kept as safety)
-        if (hr < 0 || hw < 0)
-            throw "Invalid hourly rate or hours worked!";
+  float calculateSalary() override { return hourlyRate * hoursWorked; }
 
-        hourlyRate = hr;
-        hoursWorked = hw;
-    }
-
-    float calculateSalary() override {
-        return hourlyRate * hoursWorked;
-    }
+  void display() override {
+    Employee::display();
+    cout << "Type: Part Time Employee" << endl;
+    cout << "Hourly Rate: " << hourlyRate << endl;
+    cout << "Hours Worked: " << hoursWorked << endl;
+  }
 };
 
-// Main Function
+// Helper: get a non-negative float from the user with retry
+float getNonNegativeFloat(const string &prompt) {
+  float value;
+  while (true) {
+    cout << prompt;
+    if (cin >> value) {
+      if (value >= 0)
+        return value;
+      cout << "Error: Value cannot be negative. Please try again.\n";
+    } else {
+      cout << "Error: Invalid input. Please enter a numeric value.\n";
+      cin.clear();
+      cin.ignore(1000, '\n');
+    }
+  }
+}
+
+// Helper: get a valid employee type choice with retry
+int getEmployeeChoice() {
+  int choice;
+  while (true) {
+    cout << "\nSelect Employee Type:\n";
+    cout << "1. Full Time Employee\n";
+    cout << "2. Part Time Employee\n";
+    cout << "Enter choice: ";
+    if (cin >> choice && (choice == 1 || choice == 2))
+      return choice;
+    cout << "Error: Please enter 1 or 2.\n";
+    cin.clear();
+    cin.ignore(1000, '\n');
+  }
+}
+
 int main() {
-    int choice;
+  try {
+    int choice = getEmployeeChoice();
+
     int id;
     string name;
 
-    try {
-        cout << "Select Employee Type:\n";
-        cout << "1. Full Time Employee\n";
-        cout << "2. Part Time Employee\n";
-        cout << "Enter choice: ";
-        cin >> choice;
+    cout << "\nEnter Employee ID: ";
+    cin >> id;
+    cout << "Enter Employee Name: ";
+    cin >> name;
 
-        cout << "\nEnter Employee ID: ";
-        cin >> id;
+    unique_ptr<Employee> emp;
 
-        cout << "Enter Employee Name: ";
-        cin >> name;
-
-        Employee* emp;
-
-        if (choice == 1) {
-            float bp, a, d;
-
-            cout << "Enter Basic Pay: ";
-            cin >> bp;
-
-            // Immediate validation for basic pay
-            if (bp < 0)
-                throw "Basic Pay cannot be negative";
-
-            cout << "Enter Allowances: ";
-            cin >> a;
-
-            // Immediate validation for allowances
-            if (a < 0)
-                throw "Allowances cannot be negative";
-
-            cout << "Enter Deductions: ";
-            cin >> d;
-
-            // Immediate validation for deductions
-            if (d < 0)
-                throw "Deductions cannot be negative";
-
-            // Object creation only if all inputs are valid
-            emp = new FullTimeEmployee(id, name, bp, a, d);
-        }
-        else if (choice == 2) {
-            float hr, hw;
-
-            cout << "Enter Hourly Rate: ";
-            cin >> hr;
-
-            // Immediate validation for hourly rate
-            if (hr < 0)
-                throw "Hourly Rate cannot be negative";
-
-            cout << "Enter Hours Worked: ";
-            cin >> hw;
-
-            // Immediate validation for hours worked
-            if (hw < 0)
-                throw "Hours Worked cannot be negative";
-
-            // Object creation only if all inputs are valid
-            emp = new PartTimeEmployee(id, name, hr, hw);
-        }
-        else {
-            throw "Invalid employee type selected!";
-        }
-
-        cout << "\n--- Employee Details ---\n";
-        emp->display();
-
-        cout << "Calculated Salary: " << emp->calculateSalary() << endl;
-
-        delete emp;
-    }
-    catch (const char* msg) {
-        // Displays exact error message and terminates program
-        cout << "\nException: " << msg << endl;
+    if (choice == 1) {
+      float bp = getNonNegativeFloat("Enter Basic Pay: ");
+      float a = getNonNegativeFloat("Enter Allowances: ");
+      float d = getNonNegativeFloat("Enter Deductions: ");
+      emp = make_unique<FullTimeEmployee>(id, name, bp, a, d);
+    } else {
+      float hr = getNonNegativeFloat("Enter Hourly Rate: ");
+      float hw = getNonNegativeFloat("Enter Hours Worked: ");
+      emp = make_unique<PartTimeEmployee>(id, name, hr, hw);
     }
 
-    return 0;
+    cout << "\n--- Employee Details ---\n";
+    emp->display();
+    cout << "Calculated Salary: " << emp->calculateSalary() << endl;
+
+  } catch (const runtime_error &e) {
+    cout << "\nError: " << e.what() << endl;
+  } catch (const exception &e) {
+    cout << "\nUnexpected error: " << e.what() << endl;
+  }
+
+  return 0;
 }
